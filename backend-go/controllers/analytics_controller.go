@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"belajar-jepang-api/config"
+	"belajar-jepang-api/middleware"
 	"belajar-jepang-api/models"
 	"github.com/gofiber/fiber/v2"
 )
@@ -70,6 +71,7 @@ func calculateExamGrade(score int) (string, string) {
 // GetAnalyticsOverview aggregates overall progress, memorization, and exam performance.
 // GET /api/analytics/overview
 func GetAnalyticsOverview(c *fiber.Ctx) error {
+	userID := middleware.CurrentUserID(c)
 	script := c.Query("script")
 	if script == "" {
 		script = c.Query("type")
@@ -92,7 +94,8 @@ func GetAnalyticsOverview(c *fiber.Ctx) error {
 
 	memorizedQuery := config.DB.Model(&models.UserCharacterProgress{}).
 		Joins("JOIN `characters` ON `characters`.`id` = `user_character_progress`.`character_id`").
-		Where("`user_character_progress`.`status` = ?", "memorized")
+		Where("`user_character_progress`.`status` = ?", "memorized").
+		Where("`user_character_progress`.`user_id` = ?", userID)
 	if script != "all" {
 		memorizedQuery = memorizedQuery.Where("`characters`.`script_type` = ? OR `characters`.`type` = ?", script, script)
 	}
@@ -101,7 +104,8 @@ func GetAnalyticsOverview(c *fiber.Ctx) error {
 
 	learningQuery := config.DB.Model(&models.UserCharacterProgress{}).
 		Joins("JOIN `characters` ON `characters`.`id` = `user_character_progress`.`character_id`").
-		Where("`user_character_progress`.`status` = ?", "learning")
+		Where("`user_character_progress`.`status` = ?", "learning").
+		Where("`user_character_progress`.`user_id` = ?", userID)
 	if script != "all" {
 		learningQuery = learningQuery.Where("`characters`.`script_type` = ? OR `characters`.`type` = ?", script, script)
 	}
@@ -127,7 +131,8 @@ func GetAnalyticsOverview(c *fiber.Ctx) error {
 	accQuery := config.DB.Model(&models.UserCharacterProgress{}).
 		Joins("JOIN `characters` ON `characters`.`id` = `user_character_progress`.`character_id`").
 		Select("COALESCE(AVG(`user_character_progress`.`accuracy_score`), 0) as avg_accuracy, COALESCE(SUM(`user_character_progress`.`review_count`), 0) as total_review").
-		Where("`user_character_progress`.`accuracy_score` IS NOT NULL AND `user_character_progress`.`accuracy_score` > 0")
+		Where("`user_character_progress`.`accuracy_score` IS NOT NULL AND `user_character_progress`.`accuracy_score` > 0").
+		Where("`user_character_progress`.`user_id` = ?", userID)
 	if script != "all" {
 		accQuery = accQuery.Where("`characters`.`script_type` = ? OR `characters`.`type` = ?", script, script)
 	}
@@ -140,7 +145,8 @@ func GetAnalyticsOverview(c *fiber.Ctx) error {
 	}
 	var examAgg ExamAggregate
 	examQuery := config.DB.Model(&models.ExamResult{}).
-		Select("COUNT(*) as total_exams, COALESCE(AVG(score), 0) as avg_score")
+		Select("COUNT(*) as total_exams, COALESCE(AVG(score), 0) as avg_score").
+		Where("user_id = ?", userID)
 	if script != "all" {
 		examQuery = examQuery.Where("script_type = ?", script)
 	}
@@ -264,7 +270,7 @@ func GetAccuracyByRow(c *fiber.Ctx) error {
 
 	// Fetch all user progress records
 	var allProgress []models.UserCharacterProgress
-	config.DB.Model(&models.UserCharacterProgress{}).Find(&allProgress)
+	config.DB.Model(&models.UserCharacterProgress{}).Where("user_id = ?", middleware.CurrentUserID(c)).Find(&allProgress)
 
 	progressMap := make(map[uint]models.UserCharacterProgress)
 	for _, p := range allProgress {
@@ -363,7 +369,7 @@ func GetExamHistoryAnalytics(c *fiber.Ctx) error {
 	}
 
 	var records []models.ExamResult
-	if err := config.DB.Order("created_at DESC").Limit(limit).Find(&records).Error; err != nil {
+	if err := config.DB.Where("user_id = ?", middleware.CurrentUserID(c)).Order("created_at DESC").Limit(limit).Find(&records).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"status":  "error",
 			"message": "Gagal mengambil riwayat ujian: " + err.Error(),

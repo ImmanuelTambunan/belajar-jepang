@@ -301,15 +301,24 @@ Backend berjalan secara baku pada `http://localhost:8000` dan mengekspos rute RE
 | `GET` | `/api/characters/katakana` | `row`, `category` | Mengambil seluruh 107 karakter Katakana beserta relasi readings dan urutan stroke SVG. |
 | `GET` | `/api/characters/:id` | `-` | Mengambil detail spesifik satu karakter berdasarkan ID numerik atau simbol harfiah (misal: `あ` atau `ア`). |
 
-### 2. Progres Belajar & Spaced Repetition (SRS)
+### 2. Akun Pengguna (Login)
+Semua endpoint progres, ujian, dan analitik di bawah ini **wajib login**: kirim header `Authorization: Bearer <token>`. Setiap pengguna hanya bisa membaca, mengubah, dan mereset datanya sendiri. Endpoint karakter, kanji, dan kosakata tetap publik.
+
+| Metode | Endpoint | Format Payload / Query | Deskripsi & Kegunaan |
+| :---: | :--- | :--- | :--- |
+| `POST` | `/api/auth/register` | JSON `{ name, email, password }` | Membuat akun (password minimal 8 karakter) dan mengembalikan `{ token, expires_at, user }`. Akun **pertama** otomatis mewarisi progres lama yang tersimpan sebelum fitur login ada. |
+| `POST` | `/api/auth/login` | JSON `{ email, password }` | Login dan mengembalikan token JWT (berlaku 7 hari). Dibatasi 10 percobaan per menit per IP. |
+| `GET` | `/api/auth/me` | Header `Authorization` | Mengambil data akun dari token yang sedang dipakai. |
+
+### 3. Progres Belajar & Spaced Repetition (SRS)
 | Metode | Endpoint | Format Payload / Query | Deskripsi & Kegunaan |
 | :---: | :--- | :--- | :--- |
 | `GET` | `/api/progress/summary` | `?script=hiragana\|katakana\|all` | Mengambil ringkasan total karakter yang sudah hafal (*memorized*) vs sedang dipelajari (*learning*). |
 | `POST` | `/api/progress/update` | JSON `{ character_id, status, accuracy_score }` | Memperbarui status hafalan, skor akurasi goresan terakhir, dan menambah jumlah review. |
 | `GET` | `/api/progress/practice-queue` | `?script=&row=&mode=unmemorized&limit=15` | Mengambil antrean latihan prioritas adaptif berdasarkan riwayat kesalahan dan review terendah. |
-| `POST` | `/api/progress/reset` | `-` | **Hard Reset**: Mengosongkan seluruh riwayat progres dan ujian pengguna dalam transaksi database atomik. |
+| `POST` | `/api/progress/reset` | `-` | **Hard Reset**: Mengosongkan riwayat progres dan ujian **milik akun yang login saja** dalam transaksi database atomik. |
 
-### 3. Sesi Ujian & Analisis Performa
+### 4. Sesi Ujian & Analisis Performa
 | Metode | Endpoint | Format Payload / Query | Deskripsi & Kegunaan |
 | :---: | :--- | :--- | :--- |
 | `POST` | `/api/exam/submit` | JSON `{ script_type, total_questions, correct_answers, wrong_character_ids, duration_seconds }` | Menyimpan riwayat sesi ujian dan otomatis menurunkan karakter yang salah ke antrean prioritas latihan SRS. |
@@ -317,7 +326,7 @@ Backend berjalan secara baku pada `http://localhost:8000` dan mengekspos rute RE
 | `GET` | `/api/analytics/overview` | `?script=hiragana\|katakana\|all` | Menghitung metrik makro: tingkat kelulusan, persentase hafalan, rata-rata skor ujian, dan total latihan. |
 | `GET` | `/api/analytics/accuracy-by-row` | `?script=hiragana\|katakana` | Mengelompokkan rata-rata akurasi goresan per baris konsonan (*vowel, ka, sa, ta, ...*) beserta status kemahiran. |
 | `GET` | `/api/analytics/exam-history` | `?script=&limit=10` | Mengambil riwayat ujian yang telah diperkaya dengan kalkulasi Grade resmi (S, A, B, C, D). |
-| `DELETE`| `/api/analytics/reset` | `-` | Endpoint alternatif untuk mereset seluruh tabel analitik dan progres. |
+| `DELETE`| `/api/analytics/reset` | `-` | Endpoint alternatif untuk mereset progres dan analitik milik akun yang login. |
 
 ---
 
@@ -361,12 +370,15 @@ copy .env.example .env
 Sesuaikan isi file `.env` jika kredensial MySQL Anda berbeda:
 ```env
 PORT=8000
+JWT_SECRET=isi-dengan-string-acak-minimal-32-karakter
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_USERNAME=root
 DB_PASSWORD=root
 DB_DATABASE=belajar_jepang
 ```
+
+`JWT_SECRET` dipakai untuk menandatangani token login. Buat dengan `openssl rand -hex 32`. Kalau dikosongkan, server memakai secret acak sementara dan semua pengguna harus login ulang setiap kali server di-restart.
 
 Unduh dependensi modul dan jalankan server Go:
 ```powershell

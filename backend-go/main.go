@@ -15,6 +15,9 @@ import (
 func main() {
 	log.Println("🎌 Memulai Backend Nihongo Sora (Golang Fiber)...")
 
+	// 0. Load .env (DB credentials, JWT_SECRET) when present
+	config.LoadDotEnv()
+
 	// 1. Initialize Database connection
 	db := config.ConnectDatabase()
 
