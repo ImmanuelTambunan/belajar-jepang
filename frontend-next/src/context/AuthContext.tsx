@@ -11,6 +11,7 @@ import {
   registerRequest,
   saveSession,
 } from '@/utils/authApi'
+import { clearLocalAccountProgress, syncProgressWithAccount } from '@/utils/progressSync'
 
 interface AuthContextType {
   user: AuthUser | null
@@ -40,6 +41,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else if (me) {
           const session = loadSession()
           if (session) saveSession({ ...session, user: me })
+          // Pull progress made on other devices and push anything recorded here.
+          syncProgressWithAccount(me.id)
         }
       })
     }
@@ -56,14 +59,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = useCallback(async (email: string, password: string) => {
-    saveSession(await loginRequest(email, password))
+    const session = await loginRequest(email, password)
+    saveSession(session)
+    await syncProgressWithAccount(session.user.id)
   }, [])
 
   const register = useCallback(async (name: string, email: string, password: string) => {
-    saveSession(await registerRequest(name, email, password))
+    const session = await registerRequest(name, email, password)
+    saveSession(session)
+    await syncProgressWithAccount(session.user.id)
   }, [])
 
-  const logout = useCallback(() => saveSession(null), [])
+  const logout = useCallback(() => {
+    saveSession(null)
+    clearLocalAccountProgress()
+  }, [])
 
   return (
     <AuthContext.Provider value={{ user, isLoggedIn: user !== null, isReady, login, register, logout }}>

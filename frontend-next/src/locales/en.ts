@@ -11,6 +11,10 @@ export const en = {
     listen_example: 'Listen to Sentence',
     workplace_example: 'Workplace Real Situation Example',
     modal_title: 'Workplace Vocabulary Details',
+    mark_memorized: 'Mark as memorized',
+    mark_learning: 'Review again',
+    memorized_badge: 'Memorized',
+    progress_count: '{count}/{total} memorized',
   },
 
   auth: {

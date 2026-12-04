@@ -52,6 +52,8 @@ func SetupRoutes(app *fiber.App) {
 	// User progress & practice memorization endpoints
 	progress := api.Group("/progress", middleware.RequireAuth)
 	progress.Get("/summary", controllers.GetProgressSummary)
+	progress.Get("/all", controllers.GetAllProgress)
+	progress.Post("/sync", controllers.SyncProgress)
 	progress.Post("/update", controllers.UpdateProgress)
 	progress.Get("/practice-queue", controllers.GetPracticeQueue)
 	progress.Post("/reset", controllers.ResetProgressAndAnalytics)

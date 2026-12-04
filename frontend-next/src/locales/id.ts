@@ -11,6 +11,10 @@ export const id = {
     listen_example: 'Dengarkan Kalimat',
     workplace_example: 'Contoh Penggunaan di Tempat Kerja',
     modal_title: 'Detail Kosakata Kerja',
+    mark_memorized: 'Tandai Sudah Hafal',
+    mark_learning: 'Ulangi Lagi',
+    memorized_badge: 'Hafal',
+    progress_count: '{count}/{total} sudah hafal',
   },
 
   auth: {
