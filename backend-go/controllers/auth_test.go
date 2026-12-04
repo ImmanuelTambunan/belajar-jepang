@@ -27,7 +27,8 @@ func newTestApp(t *testing.T) *fiber.App {
 	sqlDB, _ := db.DB()
 	sqlDB.SetMaxOpenConns(1) // one connection keeps the in-memory DB alive and shared
 	if err := db.AutoMigrate(&models.User{}, &models.Character{}, &models.CharacterReading{},
-		&models.CharacterStroke{}, &models.UserCharacterProgress{}, &models.ExamResult{}); err != nil {
+		&models.CharacterStroke{}, &models.UserCharacterProgress{}, &models.ExamResult{},
+		&models.Kanji{}, &models.Vocabulary{}, &models.StudyProgress{}); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	jlpt := "N5"
@@ -35,6 +36,12 @@ func newTestApp(t *testing.T) *fiber.App {
 		db.Create(&models.Character{ID: uint(i + 1), Symbol: sym, Character: sym, ScriptType: "hiragana",
 			Type: "hiragana", Category: "gojuon", RowGroup: "vowel", StrokeCount: 1, StrokesCount: 1, JlptLevel: &jlpt})
 	}
+	for i, k := range []string{"一", "二"} {
+		db.Create(&models.Kanji{ID: uint(i + 1), Character: k, JlptLevel: "N5", StrokeCount: i + 1, Onyomi: "-",
+			Kunyomi: "-", MeaningID: "-", MeaningEN: "-", Category: "numbers", SvgStrokes: "[]"})
+	}
+	db.Create(&models.Vocabulary{ID: 1, Word: "安全", Reading: "あんぜん", Romaji: "anzen", MeaningID: "keselamatan",
+		MeaningEN: "safety", Category: "Keselamatan Kerja (Anzen)", JlptLevel: "N5", ExampleJP: "-", ExampleID: "-"})
 	config.DB = db
 
 	app := fiber.New()

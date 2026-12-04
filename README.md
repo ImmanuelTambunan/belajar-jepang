@@ -314,7 +314,9 @@ Semua endpoint progres, ujian, dan analitik di bawah ini **wajib login**: kirim 
 | Metode | Endpoint | Format Payload / Query | Deskripsi & Kegunaan |
 | :---: | :--- | :--- | :--- |
 | `GET` | `/api/progress/summary` | `?script=hiragana\|katakana\|all` | Mengambil ringkasan total karakter yang sudah hafal (*memorized*) vs sedang dipelajari (*learning*). |
-| `POST` | `/api/progress/update` | JSON `{ character_id, status, accuracy_score }` | Memperbarui status hafalan, skor akurasi goresan terakhir, dan menambah jumlah review. |
+| `POST` | `/api/progress/update` | JSON `{ character_id \| item_type + item_id, status, accuracy_score }` | Memperbarui status hafalan, skor akurasi goresan terakhir, dan menambah jumlah review. Kana memakai `character_id`; Kanji dan kosakata memakai `item_type: "kanji" \| "vocab"` + `item_id`. |
+| `GET` | `/api/progress/all` | `-` | Mengambil seluruh progres akun: kana, Kanji, dan kosakata, dalam format `{ item_type, item_id, status, review_count, accuracy_score, last_practiced_at }`. |
+| `POST` | `/api/progress/sync` | JSON `{ items: [...] }` | Menggabungkan progres dari perangkat (misalnya saat offline/sebelum login) ke akun, lalu mengembalikan hasil gabungan. Status dan akurasi diambil dari yang paling baru dilatih, jumlah review diambil yang terbesar. Dipanggil otomatis saat login. |
 | `GET` | `/api/progress/practice-queue` | `?script=&row=&mode=unmemorized&limit=15` | Mengambil antrean latihan prioritas adaptif berdasarkan riwayat kesalahan dan review terendah. |
 | `POST` | `/api/progress/reset` | `-` | **Hard Reset**: Mengosongkan riwayat progres dan ujian **milik akun yang login saja** dalam transaksi database atomik. |
 

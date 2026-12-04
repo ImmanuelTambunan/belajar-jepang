@@ -38,6 +38,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&models.CharacterStroke{},
 		&models.UserCharacterProgress{},
 		&models.ExamResult{},
+		&models.StudyProgress{},
 		&models.Kanji{},
 		&models.Vocabulary{},
 	)
