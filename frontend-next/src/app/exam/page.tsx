@@ -12,6 +12,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import { Award } from 'lucide-react'
 import rawHiraganaData from '@/data/hiragana_107.json'
 import rawKatakanaData from '@/data/katakana_107.json'
+import { API_BASE_URL } from '@/config/api'
 
 interface RawKanaItem {
   symbol: string
@@ -90,7 +91,7 @@ const LOCAL_STORAGE_EXAM_HISTORY = 'nihongo_sora_exam_history'
 export default function ExamPage() {
   const { awardXP } = useGamification()
   const { t } = useLanguage()
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+  const apiBaseUrl = API_BASE_URL
 
   // Master character pool
   const [allCharacters, setAllCharacters] = useState<CharacterData[]>(FALLBACK_ALL)

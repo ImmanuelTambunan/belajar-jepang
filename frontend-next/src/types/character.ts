@@ -42,6 +42,11 @@ export interface KanjiData {
   examples?: KanjiExample[]
 }
 
+/** Kanji item as returned by GET /api/kanjis (examples may arrive as a raw JSON string). */
+export type ApiKanjiPayload = Omit<KanjiData, 'examples'> & {
+  examples?: KanjiExample[] | string
+}
+
 export interface CharacterData {
   id: number
   character: string

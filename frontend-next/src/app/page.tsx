@@ -32,6 +32,7 @@ import {
 } from '@/utils/srs'
 import rawHiraganaData from '@/data/hiragana_107.json'
 import rawKatakanaData from '@/data/katakana_107.json'
+import { API_BASE_URL } from '@/config/api'
 
 interface RawKanaItem {
   symbol: string
@@ -110,8 +111,7 @@ export default function HomePage() {
   const { t } = useLanguage()
   const { script } = useScript()
   const [homeScriptFilter, setHomeScriptFilter] = useState<'all' | 'hiragana' | 'katakana'>('all')
-  const apiBaseUrl =
-    process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+  const apiBaseUrl = API_BASE_URL
 
   const [progressMap, setProgressMap] = useState<Record<number, UserProgress>>({})
   const [latestExam, setLatestExam] = useState<ExamResultSummary | null>(null)
@@ -199,7 +199,7 @@ export default function HomePage() {
   }, [loadLocalData, pingBackend])
 
   // Progress summary calculation per script and combined
-  const { allStats, hStats, kStats, activeStats } = useMemo(() => {
+  const { hStats, kStats, activeStats } = useMemo(() => {
     const calcForPool = (chars: CharacterData[]) => {
       const total = chars.length
       let memorized = 0
@@ -255,7 +255,7 @@ export default function HomePage() {
   }, [progressMap, homeScriptFilter])
 
   // Characters requiring review based on SRS criteria
-  const { needsReviewList, hReviewList, kReviewList, activeReviewList } = useMemo(() => {
+  const { hReviewList, kReviewList, activeReviewList } = useMemo(() => {
     const allReviews = getCharactersNeedingReview(FALLBACK_ALL, progressMap, latestExam)
     const hReviews = allReviews.filter((c) => c.script_type === 'hiragana')
     const kReviews = allReviews.filter((c) => c.script_type === 'katakana')

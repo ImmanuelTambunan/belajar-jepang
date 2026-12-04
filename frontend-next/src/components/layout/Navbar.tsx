@@ -15,11 +15,9 @@ import {
   Flame,
   ChevronDown,
   Sparkles,
-  User,
   ArrowRight,
   Wifi,
   WifiOff,
-  Check,
   Briefcase,
 } from 'lucide-react'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -27,6 +25,7 @@ import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { useGamification } from '@/context/GamificationContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useScript } from '@/context/ScriptContext'
+import { API_BASE_URL } from '@/config/api'
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname()
@@ -52,8 +51,7 @@ export const Navbar: React.FC = () => {
   const [katakanaCount, setKatakanaCount] = useState<number>(0)
   const [kanjiCount, setKanjiCount] = useState<number>(0)
 
-  const apiBaseUrl =
-    process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+  const apiBaseUrl = API_BASE_URL
 
   // Is any practice sub-route active
   const isPracticeActive =

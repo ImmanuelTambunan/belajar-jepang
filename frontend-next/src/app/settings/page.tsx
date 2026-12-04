@@ -22,9 +22,7 @@ import {
 } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
 import { useScript } from '@/context/ScriptContext'
-import { useGamification } from '@/context/GamificationContext'
 import { ResetConfirmModal } from '@/components/ResetConfirmModal'
-import { performFullReset } from '@/utils/reset'
 import {
   saveCustomAudio,
   deleteCustomAudio,
@@ -40,6 +38,7 @@ import {
 } from '@/utils/audio'
 import rawHiraganaData from '@/data/hiragana_107.json'
 import rawKatakanaData from '@/data/katakana_107.json'
+import { API_BASE_URL } from '@/config/api'
 
 interface RawKanaItem {
   symbol: string
@@ -149,9 +148,7 @@ function getSettingsRowFilters(scriptMode: 'hiragana' | 'katakana'): Record<stri
 export default function SettingsPage() {
   const { language, setLanguage, t } = useLanguage()
   const { script, setScript } = useScript()
-  const { resetGamification } = useGamification()
-  const apiBaseUrl =
-    process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+  const apiBaseUrl = API_BASE_URL
 
   const [activeTab, setActiveTab] = useState<'language' | 'appearance' | 'audio' | 'voice' | 'practice' | 'system'>('language')
   const [sakuraEnabled, setSakuraEnabled] = useState<boolean>(true)
@@ -183,7 +180,6 @@ export default function SettingsPage() {
 
   // Practice Preferences State
   const [autoPlayAudio, setAutoPlayAudio] = useState<boolean>(true)
-  const [confirmResetProgress, setConfirmResetProgress] = useState(false)
   const [isResetModalOpen, setIsResetModalOpen] = useState(false)
   const [resetSuccessText, setResetSuccessText] = useState('')
   const [resetDoneMsg, setResetDoneMsg] = useState(false)
@@ -434,20 +430,6 @@ export default function SettingsPage() {
     setAutoPlayAudio(val)
     try {
       localStorage.setItem('nihongo_sora_practice_autoplay', String(val))
-    } catch {
-      // ignore
-    }
-  }
-
-  // Reset Progress
-  const handleResetAllProgress = async () => {
-    try {
-      resetGamification()
-      const res = await performFullReset(apiBaseUrl)
-      setResetSuccessText(res.message || t('settings.practice_reset_done'))
-      setConfirmResetProgress(false)
-      setResetDoneMsg(true)
-      setTimeout(() => setResetDoneMsg(false), 4000)
     } catch {
       // ignore
     }
