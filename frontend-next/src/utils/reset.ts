@@ -1,9 +1,10 @@
+import { API_BASE_URL } from '@/config/api'
+
 /**
  * Helper to execute a full reset across frontend storage and backend database
  */
 export async function performFullReset(customBaseUrl?: string): Promise<{ success: boolean; message: string }> {
-  const apiBaseUrl =
-    customBaseUrl || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+  const apiBaseUrl = customBaseUrl || API_BASE_URL
   let backendSuccess = false
   let backendMessage = ''
 

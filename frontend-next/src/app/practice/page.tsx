@@ -11,7 +11,7 @@ import {
   Layers,
   Flame,
 } from 'lucide-react'
-import { CharacterData } from '@/types/character'
+import { ApiKanjiPayload, CharacterData } from '@/types/character'
 import { UserProgress, ProgressSummary, PracticeSessionStats } from '@/types/progress'
 import { OverallAccuracyResult } from '@/types/accuracy'
 import { ExamResultSummary } from '@/types/exam'
@@ -31,6 +31,7 @@ import {
 import rawHiraganaData from '@/data/hiragana_107.json'
 import rawKatakanaData from '@/data/katakana_107.json'
 import rawKanjiData from '@/data/kanji_n5_batch1.json'
+import { API_BASE_URL } from '@/config/api'
 
 interface RawKanaItem {
   symbol: string
@@ -298,8 +299,7 @@ function PracticeStudioContent() {
   const initialFilterParam = searchParams.get('filter')
 
   const { awardXP } = useGamification()
-  const apiBaseUrl =
-    process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+  const apiBaseUrl = API_BASE_URL
 
   // Master character pool & progress
   const [allCharacters, setAllCharacters] = useState<CharacterData[]>(
@@ -436,7 +436,7 @@ function PracticeStudioContent() {
         if (res.ok) {
           const json = await res.json()
           if (json.data && json.data.length > 0) {
-            const normalized: CharacterData[] = json.data.map((k: any) => {
+            const normalized: CharacterData[] = json.data.map((k: ApiKanjiPayload) => {
               const strokesList: string[] = Array.isArray(k.strokes)
                 ? k.strokes
                 : k.svg_strokes

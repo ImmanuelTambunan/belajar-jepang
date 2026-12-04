@@ -17,7 +17,6 @@ import { useLanguage } from '@/context/LanguageContext'
 import { KanaSwitcher } from '@/components/KanaSwitcher'
 import {
   BarChart3,
-  CheckCircle2,
   Trophy,
   Flame,
   Award,
@@ -26,6 +25,7 @@ import {
   ArrowRight,
   TrendingUp,
 } from 'lucide-react'
+import { API_BASE_URL } from '@/config/api'
 
 interface RawKanaItem {
   symbol: string
@@ -111,7 +111,7 @@ function getRowDefinitions(mode: AnalyticsScriptMode): RowDefinition[] {
 export default function AnalyticsDashboardPage() {
   const { script: globalScript } = useScript()
   const { t, language } = useLanguage()
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+  const apiBaseUrl = API_BASE_URL
 
   // Script Mode state for analytics: 'hiragana' | 'katakana' | 'overall'
   const [scriptMode, setScriptMode] = useState<AnalyticsScriptMode>(

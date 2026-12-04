@@ -15,7 +15,7 @@ import {
   Briefcase,
   ArrowRight,
 } from 'lucide-react'
-import { CharacterData } from '@/types/character'
+import { ApiKanjiPayload, CharacterData } from '@/types/character'
 import { UserProgress } from '@/types/progress'
 import { ExamResultSummary } from '@/types/exam'
 import { AudioSpeakerButton } from '@/components/AudioSpeakerButton'
@@ -31,6 +31,7 @@ import {
 import rawHiraganaData from '@/data/hiragana_107.json'
 import rawKatakanaData from '@/data/katakana_107.json'
 import rawKanjiData from '@/data/kanji_n5_batch1.json'
+import { API_BASE_URL } from '@/config/api'
 
 interface RawKanaItem {
   symbol: string
@@ -318,8 +319,7 @@ const LOCAL_STORAGE_KEY = 'nihongo_sora_character_progress'
 export default function LearnPage() {
   const { t, language } = useLanguage()
   const { script, setScript } = useScript()
-  const apiBaseUrl =
-    process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+  const apiBaseUrl = API_BASE_URL
 
   const [characters, setCharacters] = useState<CharacterData[]>(
     script === 'kanji' ? FALLBACK_KANJI : script === 'katakana' ? FALLBACK_KATAKANA : FALLBACK_HIRAGANA
@@ -415,7 +415,7 @@ export default function LearnPage() {
         if (res.ok) {
           const json = await res.json()
           if (json.data && json.data.length > 0) {
-            const normalized: CharacterData[] = json.data.map((k: any) => {
+            const normalized: CharacterData[] = json.data.map((k: ApiKanjiPayload) => {
               const strokesList: string[] = Array.isArray(k.strokes)
                 ? k.strokes
                 : k.svg_strokes
@@ -946,7 +946,6 @@ export default function LearnPage() {
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4">
           {filteredList.map((item) => {
             const isMemorized = progressMap[item.id]?.status === 'memorized'
-            const accuracyScore = progressMap[item.id]?.accuracy_score
             const isPlaying = isItemPlaying(item)
             const reviewStatus = evaluateCharacterReviewStatus(
               item,

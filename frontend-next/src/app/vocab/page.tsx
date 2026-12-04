@@ -1,20 +1,14 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import Link from 'next/link'
 import {
   Briefcase,
   Search,
   X,
   Volume2,
-  VolumeX,
   Sparkles,
   ShieldAlert,
   CheckCircle2,
-  Flame,
-  ArrowRight,
-  BookOpen,
-  Layers,
   ChevronRight,
   Info,
 } from 'lucide-react'
@@ -22,6 +16,7 @@ import { VocabularyItem } from '@/types/vocabulary'
 import { playWebSpeech, stopAllAudioPlayback } from '@/utils/audio'
 import { useLanguage } from '@/context/LanguageContext'
 import rawVocabData from '@/data/vocabularies_30.json'
+import { API_BASE_URL } from '@/config/api'
 
 const CATEGORY_TABS = [
   { id: 'all', label_id: 'Semua', label_en: 'All', count: 30, color: 'sky' },
@@ -56,9 +51,8 @@ const CATEGORY_TABS = [
 ] as const
 
 export default function VocabPage() {
-  const { t, language } = useLanguage()
-  const apiBaseUrl =
-    process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+  const { language } = useLanguage()
+  const apiBaseUrl = API_BASE_URL
 
   // State
   const [vocabList, setVocabList] = useState<VocabularyItem[]>(rawVocabData as VocabularyItem[])
