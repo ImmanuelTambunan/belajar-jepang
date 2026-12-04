@@ -27,7 +27,12 @@ type HiraganaItem = KanaItem
 // AutoMigrate runs GORM AutoMigrate for all models.
 func AutoMigrate(db *gorm.DB) error {
 	log.Println("🔄 Menjalankan GORM AutoMigrate...")
+	if err := dropLegacyProgressIndex(db); err != nil {
+		return err
+	}
+
 	err := db.AutoMigrate(
+		&models.User{},
 		&models.Character{},
 		&models.CharacterReading{},
 		&models.CharacterStroke{},
@@ -40,6 +45,32 @@ func AutoMigrate(db *gorm.DB) error {
 		return fmt.Errorf("gagal migrasi: %w", err)
 	}
 	log.Println("✅ AutoMigrate berhasil.")
+	return nil
+}
+
+// dropLegacyProgressIndex prepares databases created before user accounts existed.
+// Back then progress was unique per character only, which would stop two users from tracking
+// the same character. MySQL refuses to drop that index while the character_id foreign key
+// depends on it, so a plain index on character_id is created first, then the old one is dropped.
+// AutoMigrate afterwards adds user_id and the (character_id, user_id) unique index.
+func dropLegacyProgressIndex(db *gorm.DB) error {
+	const legacyIndex = "idx_user_character_progress_character_id"
+	const replacementIndex = "idx_progress_character_id"
+
+	m := db.Migrator()
+	progress := &models.UserCharacterProgress{}
+	if !m.HasTable(progress) || !m.HasIndex(progress, legacyIndex) {
+		return nil
+	}
+	if !m.HasIndex(progress, replacementIndex) {
+		if err := m.CreateIndex(progress, replacementIndex); err != nil {
+			return fmt.Errorf("gagal membuat index %s: %w", replacementIndex, err)
+		}
+	}
+	if err := m.DropIndex(progress, legacyIndex); err != nil {
+		return fmt.Errorf("gagal menghapus index lama %s: %w", legacyIndex, err)
+	}
+	log.Printf("🔧 Index lama %s dihapus (progres kini per pengguna).", legacyIndex)
 	return nil
 }
 

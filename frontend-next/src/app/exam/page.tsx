@@ -13,6 +13,7 @@ import { Award } from 'lucide-react'
 import rawHiraganaData from '@/data/hiragana_107.json'
 import rawKatakanaData from '@/data/katakana_107.json'
 import { API_BASE_URL } from '@/config/api'
+import { authFetch } from '@/utils/authApi'
 
 interface RawKanaItem {
   symbol: string
@@ -247,7 +248,7 @@ export default function ExamPage() {
     // 2. Sync with Golang Fiber Backend (POST /api/exam/submit)
     try {
       const wrongIds = wrongChars.map((c) => c.id)
-      await fetch(`${apiBaseUrl}/exam/submit`, {
+      await authFetch('/exam/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -262,7 +263,7 @@ export default function ExamPage() {
     } catch {
       // silent fail in offline mode
     }
-  }, [currentIndex, questions, startTime, apiBaseUrl, awardXP, currentConfig, t])
+  }, [currentIndex, questions, startTime, awardXP, currentConfig, t])
 
   // Retake exam with the same configuration
   const handleRetakeExam = useCallback(() => {

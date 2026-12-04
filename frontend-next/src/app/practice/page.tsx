@@ -32,6 +32,7 @@ import rawHiraganaData from '@/data/hiragana_107.json'
 import rawKatakanaData from '@/data/katakana_107.json'
 import rawKanjiData from '@/data/kanji_n5_batch1.json'
 import { API_BASE_URL } from '@/config/api'
+import { authFetch } from '@/utils/authApi'
 
 interface RawKanaItem {
   symbol: string
@@ -758,7 +759,7 @@ function PracticeStudioContent() {
 
     if (isLiveApi && script !== 'kanji') {
       try {
-        await fetch(`${apiBaseUrl}/progress/update`, {
+        await authFetch('/progress/update', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -806,7 +807,7 @@ function PracticeStudioContent() {
 
     if (isLiveApi && script !== 'kanji') {
       try {
-        await fetch(`${apiBaseUrl}/progress/update`, {
+        await authFetch('/progress/update', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -854,7 +855,7 @@ function PracticeStudioContent() {
 
     if (isLiveApi && script !== 'kanji') {
       try {
-        await fetch(`${apiBaseUrl}/progress/update`, {
+        await authFetch('/progress/update', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
