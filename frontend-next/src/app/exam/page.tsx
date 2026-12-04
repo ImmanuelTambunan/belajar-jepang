@@ -12,6 +12,8 @@ import { useLanguage } from '@/context/LanguageContext'
 import { Award } from 'lucide-react'
 import rawHiraganaData from '@/data/hiragana_107.json'
 import rawKatakanaData from '@/data/katakana_107.json'
+import { API_BASE_URL } from '@/config/api'
+import { authFetch } from '@/utils/authApi'
 
 interface RawKanaItem {
   symbol: string
@@ -90,7 +92,7 @@ const LOCAL_STORAGE_EXAM_HISTORY = 'nihongo_sora_exam_history'
 export default function ExamPage() {
   const { awardXP } = useGamification()
   const { t } = useLanguage()
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+  const apiBaseUrl = API_BASE_URL
 
   // Master character pool
   const [allCharacters, setAllCharacters] = useState<CharacterData[]>(FALLBACK_ALL)
@@ -246,7 +248,7 @@ export default function ExamPage() {
     // 2. Sync with Golang Fiber Backend (POST /api/exam/submit)
     try {
       const wrongIds = wrongChars.map((c) => c.id)
-      await fetch(`${apiBaseUrl}/exam/submit`, {
+      await authFetch('/exam/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -261,7 +263,7 @@ export default function ExamPage() {
     } catch {
       // silent fail in offline mode
     }
-  }, [currentIndex, questions, startTime, apiBaseUrl, awardXP, currentConfig, t])
+  }, [currentIndex, questions, startTime, awardXP, currentConfig, t])
 
   // Retake exam with the same configuration
   const handleRetakeExam = useCallback(() => {

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"belajar-jepang-api/config"
+	"belajar-jepang-api/middleware"
 	"belajar-jepang-api/models"
 	"github.com/gofiber/fiber/v2"
 )
@@ -56,7 +57,10 @@ func SubmitExam(c *fiber.Ctx) error {
 		scriptType = "hiragana"
 	}
 
+	userID := middleware.CurrentUserID(c)
+
 	examRecord := models.ExamResult{
+		UserID:            userID,
 		ScriptType:        scriptType,
 		TotalQuestions:    req.TotalQuestions,
 		CorrectAnswers:    req.CorrectAnswers,
@@ -82,7 +86,7 @@ func SubmitExam(c *fiber.Ctx) error {
 			continue
 		}
 		var progress models.UserCharacterProgress
-		err := config.DB.Where(models.UserCharacterProgress{CharacterID: charID}).
+		err := config.DB.Where(models.UserCharacterProgress{UserID: userID, CharacterID: charID}).
 			FirstOrCreate(&progress).Error
 		if err == nil {
 			progress.Status = "learning"
@@ -103,7 +107,7 @@ func SubmitExam(c *fiber.Ctx) error {
 func GetExamHistory(c *fiber.Ctx) error {
 	var records []models.ExamResult
 	limit := c.QueryInt("limit", 10)
-	query := config.DB.Order("created_at DESC")
+	query := config.DB.Where("user_id = ?", middleware.CurrentUserID(c)).Order("created_at DESC")
 
 	if script := c.Query("script"); script != "" && script != "all" {
 		query = query.Where("script_type = ?", script)

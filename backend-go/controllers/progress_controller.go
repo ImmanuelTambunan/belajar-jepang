@@ -2,9 +2,9 @@ package controllers
 
 import (
 	"math"
-	"time"
 
 	"belajar-jepang-api/config"
+	"belajar-jepang-api/middleware"
 	"belajar-jepang-api/models"
 	"github.com/gofiber/fiber/v2"
 	"gorm.io/gorm"
@@ -23,6 +23,7 @@ type ProgressSummaryResponse struct {
 // Accepts optional ?script=hiragana|katakana|all (default: 'hiragana').
 // GET /api/progress/summary
 func GetProgressSummary(c *fiber.Ctx) error {
+	userID := middleware.CurrentUserID(c)
 	script := c.Query("script")
 	if script == "" {
 		script = c.Query("type")
@@ -44,7 +45,8 @@ func GetProgressSummary(c *fiber.Ctx) error {
 
 	memorizedQuery := config.DB.Model(&models.UserCharacterProgress{}).
 		Joins("JOIN `characters` ON `characters`.`id` = `user_character_progress`.`character_id`").
-		Where("`user_character_progress`.`status` = ?", "memorized")
+		Where("`user_character_progress`.`status` = ?", "memorized").
+		Where("`user_character_progress`.`user_id` = ?", userID)
 	if script != "all" {
 		memorizedQuery = memorizedQuery.Where("`characters`.`script_type` = ? OR `characters`.`type` = ?", script, script)
 	}
@@ -53,7 +55,8 @@ func GetProgressSummary(c *fiber.Ctx) error {
 
 	learningQuery := config.DB.Model(&models.UserCharacterProgress{}).
 		Joins("JOIN `characters` ON `characters`.`id` = `user_character_progress`.`character_id`").
-		Where("`user_character_progress`.`status` = ?", "learning")
+		Where("`user_character_progress`.`status` = ?", "learning").
+		Where("`user_character_progress`.`user_id` = ?", userID)
 	if script != "all" {
 		learningQuery = learningQuery.Where("`characters`.`script_type` = ? OR `characters`.`type` = ?", script, script)
 	}
@@ -86,14 +89,18 @@ func GetProgressSummary(c *fiber.Ctx) error {
 }
 
 // UpdateProgressRequest defines payload for updating practice progress.
+// Kana use character_id (or item_type "kana" + item_id); Kanji and vocabulary use
+// item_type "kanji"/"vocab" + item_id.
 type UpdateProgressRequest struct {
 	CharacterID     uint     `json:"character_id"`
-	Status          string   `json:"status"` // "learning" or "memorized"
+	ItemType        string   `json:"item_type"`
+	ItemID          uint     `json:"item_id"`
+	Status          string   `json:"status"` // "learning" or "memorized"; empty keeps the current status
 	IncrementReview *bool    `json:"increment_review"`
 	AccuracyScore   *float64 `json:"accuracy_score"`
 }
 
-// UpdateProgress saves or updates progress for a character.
+// UpdateProgress saves or updates progress for a kana character, a Kanji or a vocabulary word.
 // POST /api/progress/update
 func UpdateProgress(c *fiber.Ctx) error {
 	var req UpdateProgressRequest
@@ -101,6 +108,27 @@ func UpdateProgress(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"status":  "error",
 			"message": "Format request tidak valid: " + err.Error(),
+		})
+	}
+
+	if !validStatus(req.Status) {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"status":  "error",
+			"message": "status harus berupa 'learning' atau 'memorized'",
+		})
+	}
+
+	switch req.ItemType {
+	case "", itemTypeKana:
+		if req.CharacterID == 0 {
+			req.CharacterID = req.ItemID
+		}
+	case models.ItemTypeKanji, models.ItemTypeVocab:
+		return updateStudyProgress(c, req)
+	default:
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"status":  "error",
+			"message": "item_type harus berupa 'kana', 'kanji' atau 'vocab'",
 		})
 	}
 
@@ -120,22 +148,12 @@ func UpdateProgress(c *fiber.Ctx) error {
 		})
 	}
 
-	// Validate status
-	status := req.Status
-	if status != "" && status != "learning" && status != "memorized" {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"status":  "error",
-			"message": "status harus berupa 'learning' atau 'memorized'",
-		})
-	}
-	if status == "" {
-		status = "learning"
-	}
-
-	// Find or create progress record
+	// Find or create this user's progress record
 	var progress models.UserCharacterProgress
-	err := config.DB.Where(models.UserCharacterProgress{CharacterID: req.CharacterID}).
-		FirstOrCreate(&progress).Error
+	err := config.DB.Where(models.UserCharacterProgress{
+		UserID:      middleware.CurrentUserID(c),
+		CharacterID: req.CharacterID,
+	}).Attrs(models.UserCharacterProgress{Status: "learning"}).FirstOrCreate(&progress).Error
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"status":  "error",
@@ -143,16 +161,7 @@ func UpdateProgress(c *fiber.Ctx) error {
 		})
 	}
 
-	// Update fields
-	progress.Status = status
-	if req.IncrementReview == nil || *req.IncrementReview {
-		progress.ReviewCount++
-	}
-	if req.AccuracyScore != nil {
-		progress.AccuracyScore = req.AccuracyScore
-	}
-	now := time.Now()
-	progress.LastPracticedAt = &now
+	applyProgressUpdate(&progress.Status, &progress.ReviewCount, &progress.AccuracyScore, &progress.LastPracticedAt, req)
 
 	if err := config.DB.Save(&progress).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -173,6 +182,7 @@ func UpdateProgress(c *fiber.Ctx) error {
 // Accepts optional ?script=hiragana|katakana|all (default: 'hiragana').
 // GET /api/progress/practice-queue
 func GetPracticeQueue(c *fiber.Ctx) error {
+	userID := middleware.CurrentUserID(c)
 	script := c.Query("script")
 	if script == "" {
 		script = c.Query("type")
@@ -184,7 +194,7 @@ func GetPracticeQueue(c *fiber.Ctx) error {
 	query := config.DB.
 		Table("characters").
 		Select("characters.*").
-		Joins("LEFT JOIN user_character_progress ON user_character_progress.character_id = characters.id").
+		Joins("LEFT JOIN user_character_progress ON user_character_progress.character_id = characters.id AND user_character_progress.user_id = ?", userID).
 		Preload("Readings").
 		Preload("Strokes", func(db *gorm.DB) *gorm.DB {
 			return db.Order("`character_strokes`.`stroke_number` ASC")
@@ -226,7 +236,7 @@ func GetPracticeQueue(c *fiber.Ctx) error {
 			charIDs = append(charIDs, ch.ID)
 		}
 		var progresses []models.UserCharacterProgress
-		config.DB.Where("character_id IN ?", charIDs).Find(&progresses)
+		config.DB.Where("user_id = ? AND character_id IN ?", userID, charIDs).Find(&progresses)
 		for _, p := range progresses {
 			progressMap[p.CharacterID] = p
 		}
@@ -240,19 +250,33 @@ func GetPracticeQueue(c *fiber.Ctx) error {
 	})
 }
 
-// ResetProgressAndAnalytics clears all user character progress and exam results from database.
+// ResetProgressAndAnalytics clears the current user's character progress and exam results.
+// Other users' data is never touched.
 // POST /api/progress/reset
 // DELETE /api/analytics/reset
 func ResetProgressAndAnalytics(c *fiber.Ctx) error {
+	userID := middleware.CurrentUserID(c)
+	if userID == 0 {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"status":  "error",
+			"message": "Silakan login terlebih dahulu",
+		})
+	}
+
 	// Execute inside database transaction to ensure atomicity
 	err := config.DB.Transaction(func(tx *gorm.DB) error {
-		// 1. Delete all user character progress records
-		if err := tx.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&models.UserCharacterProgress{}).Error; err != nil {
+		// 1. Delete this user's character progress records
+		if err := tx.Where("user_id = ?", userID).Delete(&models.UserCharacterProgress{}).Error; err != nil {
 			return err
 		}
 
-		// 2. Delete all exam results records
-		if err := tx.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&models.ExamResult{}).Error; err != nil {
+		// 2. Delete this user's exam results
+		if err := tx.Where("user_id = ?", userID).Delete(&models.ExamResult{}).Error; err != nil {
+			return err
+		}
+
+		// 3. Delete this user's Kanji and vocabulary progress
+		if err := tx.Where("user_id = ?", userID).Delete(&models.StudyProgress{}).Error; err != nil {
 			return err
 		}
 
@@ -268,6 +292,6 @@ func ResetProgressAndAnalytics(c *fiber.Ctx) error {
 
 	return c.JSON(fiber.Map{
 		"status":  "ok",
-		"message": "Seluruh riwayat dan progres berhasil direset",
+		"message": "Seluruh riwayat dan progres akun ini berhasil direset",
 	})
 }

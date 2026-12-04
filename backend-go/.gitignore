@@ -1,0 +1,9 @@
+# Local environment (contains database credentials)
+.env
+.env.*
+!.env.example
+
+# Build output
+/belajar-jepang-api
+*.exe
+/tmp/

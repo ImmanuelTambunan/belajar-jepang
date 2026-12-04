@@ -11,7 +11,7 @@ import {
   Layers,
   Flame,
 } from 'lucide-react'
-import { CharacterData } from '@/types/character'
+import { ApiKanjiPayload, CharacterData } from '@/types/character'
 import { UserProgress, ProgressSummary, PracticeSessionStats } from '@/types/progress'
 import { OverallAccuracyResult } from '@/types/accuracy'
 import { ExamResultSummary } from '@/types/exam'
@@ -31,6 +31,8 @@ import {
 import rawHiraganaData from '@/data/hiragana_107.json'
 import rawKatakanaData from '@/data/katakana_107.json'
 import rawKanjiData from '@/data/kanji_n5_batch1.json'
+import { API_BASE_URL } from '@/config/api'
+import { pushProgressUpdate } from '@/utils/progressSync'
 
 interface RawKanaItem {
   symbol: string
@@ -298,8 +300,7 @@ function PracticeStudioContent() {
   const initialFilterParam = searchParams.get('filter')
 
   const { awardXP } = useGamification()
-  const apiBaseUrl =
-    process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+  const apiBaseUrl = API_BASE_URL
 
   // Master character pool & progress
   const [allCharacters, setAllCharacters] = useState<CharacterData[]>(
@@ -311,7 +312,6 @@ function PracticeStudioContent() {
   )
   const [progressMap, setProgressMap] = useState<Record<number, UserProgress>>({})
   const [latestExam, setLatestExam] = useState<ExamResultSummary | null>(null)
-  const [isLiveApi, setIsLiveApi] = useState<boolean>(false)
   const [loading, setLoading] = useState<boolean>(true)
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
 
@@ -436,7 +436,7 @@ function PracticeStudioContent() {
         if (res.ok) {
           const json = await res.json()
           if (json.data && json.data.length > 0) {
-            const normalized: CharacterData[] = json.data.map((k: any) => {
+            const normalized: CharacterData[] = json.data.map((k: ApiKanjiPayload) => {
               const strokesList: string[] = Array.isArray(k.strokes)
                 ? k.strokes
                 : k.svg_strokes
@@ -485,7 +485,6 @@ function PracticeStudioContent() {
               }
             })
             setAllCharacters(normalized)
-            setIsLiveApi(true)
 
             // Pick target character from query param if available
             if (initialCharParam) {
@@ -539,7 +538,6 @@ function PracticeStudioContent() {
               })),
             }))
             setAllCharacters(normalized)
-            setIsLiveApi(true)
 
             // Pick target character from query param if available
             if (initialCharParam) {
@@ -572,7 +570,6 @@ function PracticeStudioContent() {
       }
       throw new Error('API offline')
     } catch {
-      setIsLiveApi(false)
       const fallback =
         script === 'kanji'
           ? FALLBACK_KANJI
@@ -756,21 +753,8 @@ function PracticeStudioContent() {
       newlyMemorized: prev.newlyMemorized + (existing.status !== 'memorized' ? 1 : 0),
     }))
 
-    if (isLiveApi && script !== 'kanji') {
-      try {
-        await fetch(`${apiBaseUrl}/progress/update`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            character_id: charId,
-            status: 'memorized',
-            increment_review: true,
-          }),
-        })
-      } catch {
-        // silent fail
-      }
-    }
+    // Saved to the account when logged in (Kanji included); otherwise kept locally until next login
+    await pushProgressUpdate(charId, { status: 'memorized', increment_review: true })
 
     setIsSubmitting(false)
     handleNextCharacter()
@@ -804,21 +788,8 @@ function PracticeStudioContent() {
       repeatedCount: prev.repeatedCount + 1,
     }))
 
-    if (isLiveApi && script !== 'kanji') {
-      try {
-        await fetch(`${apiBaseUrl}/progress/update`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            character_id: charId,
-            status: 'learning',
-            increment_review: true,
-          }),
-        })
-      } catch {
-        // silent fail
-      }
-    }
+    // Saved to the account when logged in (Kanji included); otherwise kept locally until next login
+    await pushProgressUpdate(charId, { status: 'learning', increment_review: true })
 
     setIsSubmitting(false)
     handleNextCharacter()
@@ -852,20 +823,8 @@ function PracticeStudioContent() {
       )
     }
 
-    if (isLiveApi && script !== 'kanji') {
-      try {
-        await fetch(`${apiBaseUrl}/progress/update`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            character_id: charId,
-            accuracy_score: evalResult.score,
-          }),
-        })
-      } catch {
-        // silent fail
-      }
-    }
+    // Saved to the account when logged in (Kanji included); otherwise kept locally until next login
+    await pushProgressUpdate(charId, { accuracy_score: evalResult.score, increment_review: false })
   }
 
   const isCurrentMemorized = progressMap[selectedChar.id]?.status === 'memorized'

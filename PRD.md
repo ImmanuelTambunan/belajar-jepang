@@ -155,7 +155,7 @@ graph TD
 
 ### 2.3 Resiliensi Sistem (*Offline-First Hybrid Resilience*)
 Nihongo Sora dirancang dengan prinsip keandalan tinggi:
-1. **Fallback Data Statis**: Jika server backend Golang tidak aktif (status `isBackendLive === false`), frontend otomatis beralih menggunakan dataset JSON statis lokal di `src/data/`: `hiragana_107.json`, `katakana_107.json`, dan `kanji_n5_batch1.json`.
+1. **Fallback Data Statis**: Jika server backend Golang tidak aktif (status `isBackendLive === false`), frontend otomatis beralih menggunakan dataset JSON statis lokal di `src/data/` (`hiragana_107.json`, `katakana_107.json`, `kanji_n5_batch1.json`, `vocabularies_30.json`), yang disalin otomatis dari `backend-go/data` saat `npm install`/`dev`/`build`.
 2. **Penyimpanan Progres Lokal**: Perubahan progres hafalan dan skor ujian selalu dicatat ke `localStorage` terlebih dahulu sebelum dikirim secara asinkron ke endpoint `/api/progress/update` atau `/api/exam/submit`.
 3. **Indikator Live Transparan**: Pill badge di Navbar secara cerdas menampilkan status koneksi:
    - `● Fiber Live (X ms)`: Terhubung penuh ke database MySQL via Go backend.

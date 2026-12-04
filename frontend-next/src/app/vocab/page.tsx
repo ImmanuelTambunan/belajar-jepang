@@ -1,20 +1,15 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import Link from 'next/link'
 import {
   Briefcase,
   Search,
   X,
   Volume2,
-  VolumeX,
   Sparkles,
   ShieldAlert,
   CheckCircle2,
-  Flame,
-  ArrowRight,
-  BookOpen,
-  Layers,
+  RotateCcw,
   ChevronRight,
   Info,
 } from 'lucide-react'
@@ -22,6 +17,15 @@ import { VocabularyItem } from '@/types/vocabulary'
 import { playWebSpeech, stopAllAudioPlayback } from '@/utils/audio'
 import { useLanguage } from '@/context/LanguageContext'
 import rawVocabData from '@/data/vocabularies_30.json'
+import { API_BASE_URL } from '@/config/api'
+import { UserProgress } from '@/types/progress'
+import {
+  PROGRESS_UPDATED_EVENT,
+  VOCAB_ID_OFFSET,
+  pushProgressUpdate,
+  readLocalProgress,
+  writeLocalProgress,
+} from '@/utils/progressSync'
 
 const CATEGORY_TABS = [
   { id: 'all', label_id: 'Semua', label_en: 'All', count: 30, color: 'sky' },
@@ -57,8 +61,7 @@ const CATEGORY_TABS = [
 
 export default function VocabPage() {
   const { t, language } = useLanguage()
-  const apiBaseUrl =
-    process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+  const apiBaseUrl = API_BASE_URL
 
   // State
   const [vocabList, setVocabList] = useState<VocabularyItem[]>(rawVocabData as VocabularyItem[])
@@ -67,6 +70,41 @@ export default function VocabPage() {
   const [activePlayingId, setActivePlayingId] = useState<number | null>(null)
   const [activePlayingSentenceId, setActivePlayingSentenceId] = useState<number | null>(null)
   const [activeDetailItem, setActiveDetailItem] = useState<VocabularyItem | null>(null)
+  const [progressMap, setProgressMap] = useState<Record<number, UserProgress>>({})
+
+  // Vocabulary progress shares the local progress map (id = 3000 + vocabulary id)
+  // and is saved to the account when logged in.
+  useEffect(() => {
+    const load = () => setProgressMap(readLocalProgress())
+    load()
+    window.addEventListener(PROGRESS_UPDATED_EVENT, load)
+    return () => window.removeEventListener(PROGRESS_UPDATED_EVENT, load)
+  }, [])
+
+  const isVocabMemorized = useCallback(
+    (item: VocabularyItem) => progressMap[VOCAB_ID_OFFSET + item.id]?.status === 'memorized',
+    [progressMap]
+  )
+
+  const memorizedVocabCount = useMemo(
+    () => vocabList.filter((item) => isVocabMemorized(item)).length,
+    [vocabList, isVocabMemorized]
+  )
+
+  const handleMarkVocab = useCallback((item: VocabularyItem, status: 'learning' | 'memorized') => {
+    const localId = VOCAB_ID_OFFSET + item.id
+    const current = readLocalProgress()
+    const existing = current[localId]
+    current[localId] = {
+      ...existing,
+      character_id: localId,
+      status,
+      review_count: (existing?.review_count || 0) + 1,
+      last_practiced_at: new Date().toISOString(),
+    }
+    writeLocalProgress(current)
+    pushProgressUpdate(localId, { status, increment_review: true })
+  }, [])
 
   // Fetch from API or fallback
   const fetchVocabularies = useCallback(async () => {
@@ -201,6 +239,10 @@ export default function VocabPage() {
 
           {/* Quick Stats Pill */}
           <div className="flex flex-wrap items-center gap-2.5 mt-5 text-xs text-slate-600 dark:text-slate-400">
+            <span className="px-3 py-1 rounded-full bg-emerald-600 text-white font-bold flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{t('vocab.progress_count', { count: memorizedVocabCount, total: vocabList.length })}</span>
+            </span>
             <span className="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 font-bold flex items-center gap-1.5">
               <ShieldAlert className="w-3.5 h-3.5 text-emerald-600" />
               <span>Anzen (Keselamatan)</span>
@@ -310,6 +352,7 @@ export default function VocabPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredVocabularies.map((item) => {
             const isPlaying = activePlayingId === item.id
+            const memorized = isVocabMemorized(item)
 
             return (
               <div
@@ -327,6 +370,13 @@ export default function VocabPage() {
                     >
                       {item.category}
                     </span>
+
+                    {memorized && (
+                      <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" />
+                        {t('vocab.memorized_badge')}
+                      </span>
+                    )}
 
                     <button
                       type="button"
@@ -494,8 +544,27 @@ export default function VocabPage() {
               </p>
             </div>
 
-            {/* Footer Close Button */}
-            <div className="flex items-center justify-end">
+            {/* Footer: memorization status + close */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2">
+              {isVocabMemorized(activeDetailItem) ? (
+                <button
+                  type="button"
+                  onClick={() => handleMarkVocab(activeDetailItem, 'learning')}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-2xl border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-bold text-xs hover:bg-amber-50 dark:hover:bg-amber-950/40 transition cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  {t('vocab.mark_learning')}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleMarkVocab(activeDetailItem, 'memorized')}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {t('vocab.mark_memorized')}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setActiveDetailItem(null)}

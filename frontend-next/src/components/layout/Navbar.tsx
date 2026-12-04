@@ -15,24 +15,27 @@ import {
   Flame,
   ChevronDown,
   Sparkles,
-  User,
   ArrowRight,
   Wifi,
   WifiOff,
-  Check,
   Briefcase,
+  LogIn,
+  LogOut,
 } from 'lucide-react'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { useGamification } from '@/context/GamificationContext'
 import { useLanguage } from '@/context/LanguageContext'
+import { useAuth } from '@/context/AuthContext'
 import { useScript } from '@/context/ScriptContext'
+import { API_BASE_URL } from '@/config/api'
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname()
   const { dailyStreak, levelInfo } = useGamification()
   const { t, language } = useLanguage()
   const { script, setScript } = useScript()
+  const { user, isLoggedIn, logout } = useAuth()
 
   // State dropdowns & popovers
   const [isPracticeOpen, setIsPracticeOpen] = useState(false)
@@ -52,8 +55,7 @@ export const Navbar: React.FC = () => {
   const [katakanaCount, setKatakanaCount] = useState<number>(0)
   const [kanjiCount, setKanjiCount] = useState<number>(0)
 
-  const apiBaseUrl =
-    process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+  const apiBaseUrl = API_BASE_URL
 
   // Is any practice sub-route active
   const isPracticeActive =
@@ -729,8 +731,11 @@ export const Navbar: React.FC = () => {
                     </div>
                     <div className="overflow-hidden">
                       <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">
-                        {language === 'id' ? 'Pembelajar Nihongo' : 'Nihongo Learner'}
+                        {user ? user.name : t('auth.guest')}
                       </h4>
+                      {user && (
+                        <p className="text-[10px] text-slate-400 truncate">{user.email}</p>
+                      )}
                       <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 truncate">
                         Lv.{levelInfo.level} • {levelInfo.title}
                       </p>
@@ -787,6 +792,35 @@ export const Navbar: React.FC = () => {
                       </span>
                       <ArrowRight className="w-3 h-3 text-slate-400" />
                     </Link>
+
+                    {isLoggedIn ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          logout()
+                          setIsProfileOpen(false)
+                        }}
+                        className="w-full flex items-center gap-2 p-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 transition"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>{t('auth.logout')}</span>
+                      </button>
+                    ) : (
+                      <Link
+                        href="/login"
+                        onClick={() => setIsProfileOpen(false)}
+                        className="flex items-center justify-between p-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-sky-700 dark:text-sky-300 transition"
+                      >
+                        <span className="flex items-center gap-2">
+                          <LogIn className="w-3.5 h-3.5" />
+                          <span>{t('auth.login_cta')}</span>
+                        </span>
+                        <ArrowRight className="w-3 h-3" />
+                      </Link>
+                    )}
+                    {!isLoggedIn && (
+                      <p className="px-2 pt-1 text-[10px] font-medium text-slate-400">{t('auth.sync_hint')}</p>
+                    )}
                   </div>
                 </div>
               )}
@@ -964,6 +998,36 @@ export const Navbar: React.FC = () => {
                 <Settings className="w-4 h-4 text-slate-500" />
                 <span>{language === 'id' ? 'Pengaturan' : 'Settings'}</span>
               </Link>
+
+              {/* Akun */}
+              {isLoggedIn ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    logout()
+                    setMobileMenuOpen(false)
+                  }}
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition border border-transparent text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>
+                    {t('auth.logout')} ({user?.name})
+                  </span>
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition border ${
+                    pathname === '/login'
+                      ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-800'
+                      : 'border-transparent text-sky-700 dark:text-sky-300 hover:bg-slate-100 dark:hover:bg-slate-900'
+                  }`}
+                >
+                  <LogIn className="w-4 h-4" />
+                  <span>{t('auth.login_cta')}</span>
+                </Link>
+              )}
             </div>
 
             {/* Mobile Footer with Backend status */}

@@ -17,7 +17,6 @@ import { useLanguage } from '@/context/LanguageContext'
 import { KanaSwitcher } from '@/components/KanaSwitcher'
 import {
   BarChart3,
-  CheckCircle2,
   Trophy,
   Flame,
   Award,
@@ -26,6 +25,7 @@ import {
   ArrowRight,
   TrendingUp,
 } from 'lucide-react'
+import { authFetch } from '@/utils/authApi'
 
 interface RawKanaItem {
   symbol: string
@@ -111,7 +111,6 @@ function getRowDefinitions(mode: AnalyticsScriptMode): RowDefinition[] {
 export default function AnalyticsDashboardPage() {
   const { script: globalScript } = useScript()
   const { t, language } = useLanguage()
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
 
   // Script Mode state for analytics: 'hiragana' | 'katakana' | 'overall'
   const [scriptMode, setScriptMode] = useState<AnalyticsScriptMode>(
@@ -400,9 +399,9 @@ export default function AnalyticsDashboardPage() {
     const backendScriptQuery = scriptMode === 'overall' ? 'all' : scriptMode
     try {
       const [resOverview, resRowAcc, resExamHistory] = await Promise.all([
-        fetch(`${apiBaseUrl}/analytics/overview?script=${backendScriptQuery}`),
-        fetch(`${apiBaseUrl}/analytics/accuracy-by-row?script=${backendScriptQuery}`),
-        fetch(`${apiBaseUrl}/analytics/exam-history?script=${backendScriptQuery}`),
+        authFetch(`/analytics/overview?script=${backendScriptQuery}`),
+        authFetch(`/analytics/accuracy-by-row?script=${backendScriptQuery}`),
+        authFetch(`/analytics/exam-history?script=${backendScriptQuery}`),
       ])
 
       if (resOverview.ok && resRowAcc.ok && resExamHistory.ok) {
@@ -446,7 +445,7 @@ export default function AnalyticsDashboardPage() {
     } finally {
       setLoading(false)
     }
-  }, [apiBaseUrl, computeOfflineAnalytics, scriptMode])
+  }, [computeOfflineAnalytics, scriptMode])
 
   useEffect(() => {
     loadDashboardData()

@@ -3,8 +3,6 @@
 import React from 'react'
 import { useScript } from '@/context/ScriptContext'
 import { useLanguage } from '@/context/LanguageContext'
-import { ScriptType } from '@/types/character'
-import { Sparkles } from 'lucide-react'
 
 interface KanaSwitcherProps {
   size?: 'sm' | 'md' | 'lg'

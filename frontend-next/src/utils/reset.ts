@@ -1,15 +1,16 @@
+import { AuthRequiredError, authFetch } from '@/utils/authApi'
+
 /**
- * Helper to execute a full reset across frontend storage and backend database
+ * Reset the learner's data: their own records on the server (only when logged in)
+ * plus everything stored in this browser.
  */
-export async function performFullReset(customBaseUrl?: string): Promise<{ success: boolean; message: string }> {
-  const apiBaseUrl =
-    customBaseUrl || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+export async function performFullReset(): Promise<{ success: boolean; message: string }> {
   let backendSuccess = false
   let backendMessage = ''
 
-  // 1. Call Backend API endpoint
+  // 1. Call Backend API endpoint (requires login; only deletes this account's data)
   try {
-    const res = await fetch(`${apiBaseUrl}/progress/reset`, {
+    const res = await authFetch('/progress/reset', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -19,10 +20,10 @@ export async function performFullReset(customBaseUrl?: string): Promise<{ succes
     if (res.ok) {
       const data = await res.json()
       backendSuccess = true
-      backendMessage = data.message || 'Seluruh riwayat dan progres berhasil direset'
-    } else {
+      backendMessage = data.message || 'Seluruh riwayat dan progres akun ini berhasil direset'
+    } else if (res.status !== 401) {
       // Fallback endpoint DELETE /analytics/reset
-      const fallbackRes = await fetch(`${apiBaseUrl}/analytics/reset`, {
+      const fallbackRes = await authFetch('/analytics/reset', {
         method: 'DELETE',
       })
       if (fallbackRes.ok) {
@@ -30,7 +31,9 @@ export async function performFullReset(customBaseUrl?: string): Promise<{ succes
       }
     }
   } catch (err) {
-    console.warn('Backend reset call encountered network issue, proceeding with local reset:', err)
+    if (!(err instanceof AuthRequiredError)) {
+      console.warn('Backend reset call encountered network issue, proceeding with local reset:', err)
+    }
   }
 
   // 2. Clear all learning, progress, exam, and gamification LocalStorage keys
@@ -77,6 +80,8 @@ export async function performFullReset(customBaseUrl?: string): Promise<{ succes
     success: true,
     message: backendSuccess && backendMessage
       ? backendMessage
-      : 'Semua data belajar dan riwayat database berhasil direset!',
+      : backendSuccess
+      ? 'Semua data belajar dan riwayat database berhasil direset!'
+      : 'Data belajar di perangkat ini berhasil direset (data di server tidak diubah karena belum login).',
   }
 }
