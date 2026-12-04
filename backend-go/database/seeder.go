@@ -117,11 +117,7 @@ func SeedHiraganaDataset(db *gorm.DB) error {
 
 	rawData, foundPath, err := loadDatasetFile("hiragana_107.json")
 	if err != nil {
-		// Fallback try hiragana_46.json if 107 is missing
-		rawData, foundPath, err = loadDatasetFile("hiragana_46.json")
-		if err != nil {
-			return err
-		}
+		return err
 	}
 
 	log.Printf("📂 Memuat dataset Hiragana dari %s (%d bytes)", foundPath, len(rawData))

@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Datasets are copied from backend-go/data by scripts/sync-data.mjs (edit them there)
+/src/data/
