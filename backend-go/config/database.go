@@ -24,7 +24,12 @@ func GetEnv(key, fallback string) string {
 // ConnectDatabase initializes connection to MySQL Laragon and creates DB if not present.
 func ConnectDatabase() *gorm.DB {
 	dbUser := GetEnv("DB_USERNAME", "root")
-	dbPass := GetEnv("DB_PASSWORD", "root")
+	// No built-in password: set DB_PASSWORD in the environment or in .env.
+	// An empty value is allowed (Laragon's default root account has no password).
+	dbPass := os.Getenv("DB_PASSWORD")
+	if dbPass == "" {
+		log.Println("⚠️ DB_PASSWORD kosong. Isi DB_PASSWORD di .env jika akun MySQL Anda memakai password.")
+	}
 	dbHost := GetEnv("DB_HOST", "127.0.0.1")
 	dbPort := GetEnv("DB_PORT", "3306")
 	dbName := GetEnv("DB_DATABASE", "belajar_jepang")
@@ -48,7 +53,7 @@ func ConnectDatabase() *gorm.DB {
 	})
 
 	if err != nil {
-		log.Fatalf("❌ Gagal terhubung ke MySQL (%s:%s): %v\nPastikan MySQL Laragon sudah di-Start di port %s!", dbHost, dbPort, err, dbPort)
+		log.Fatalf("❌ Gagal terhubung ke MySQL (%s:%s): %v\nPastikan MySQL Laragon sudah di-Start di port %s dan DB_USERNAME/DB_PASSWORD di .env sudah benar!", dbHost, dbPort, err, dbPort)
 	}
 
 	log.Printf("✅ Berhasil terhubung ke MySQL Laragon [%s:%s/%s]", dbHost, dbPort, dbName)

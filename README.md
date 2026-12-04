@@ -227,9 +227,11 @@ belajar-jepang/
 │   │   ├── character_controller.go # Pengambilan Karakter Hiragana & Katakana
 │   │   ├── exam_controller.go      # Submit Hasil Ujian & Auto-SRS Flagging
 │   │   └── progress_controller.go  # Update Progres Hafalan & Practice Queue
-│   ├── data/                       # Dataset Vektor Mentah
+│   ├── data/                       # SATU-SATUNYA sumber dataset (backend + frontend)
 │   │   ├── hiragana_107.json       # 107 Hiragana + Koordinat KanjiVG SVG
-│   │   └── katakana_107.json       # 107 Katakana + Koordinat KanjiVG SVG
+│   │   ├── katakana_107.json       # 107 Katakana + Koordinat KanjiVG SVG
+│   │   ├── kanji_n5_batch1.json    # 103 Kanji JLPT N5
+│   │   └── vocabularies_30.json    # 30 Kosakata Kerja
 │   ├── database/                   # Migrasi GORM & Seeder Otomatis
 │   │   ├── seeder.go               # Injeksi 214 Karakter ke MySQL
 │   │   └── seeder_test.go
@@ -267,7 +269,7 @@ belajar-jepang/
 │   │   │   ├── GamificationContext.tsx # XP, Level, & Daily Streak Engine
 │   │   │   ├── LanguageContext.tsx     # Lokalisasi Bilingual (ID/EN)
 │   │   │   └── ScriptContext.tsx       # Switcher Aksara (Hiragana / Katakana)
-│   │   ├── data/                   # Data Fallback Statis & Pemetaan Romaji
+│   │   ├── data/                   # Salinan otomatis dari backend-go/data (di-ignore git, jangan diedit)
 │   │   ├── locales/                # Kamus Terjemahan
 │   │   │   ├── en.ts               # Kamus Bahasa Inggris
 │   │   │   └── id.ts               # Kamus Bahasa Indonesia
@@ -376,9 +378,11 @@ JWT_SECRET=isi-dengan-string-acak-minimal-32-karakter
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_USERNAME=root
-DB_PASSWORD=root
+DB_PASSWORD=
 DB_DATABASE=belajar_jepang
 ```
+
+`DB_PASSWORD` tidak lagi punya nilai bawaan. Kosongkan jika akun `root` Laragon Anda tanpa password (bawaan Laragon), atau isi dengan password MySQL Anda (misalnya `DB_PASSWORD=root` kalau Anda dulu memakai itu). Di server sungguhan, buat user MySQL khusus dengan password kuat.
 
 `JWT_SECRET` dipakai untuk menandatangani token login. Buat dengan `openssl rand -hex 32`. Kalau dikosongkan, server memakai secret acak sementara dan semua pengguna harus login ulang setiap kali server di-restart.
 
@@ -404,6 +408,10 @@ Buka jendela terminal baru dan arahkan ke folder `frontend-next`:
 ```powershell
 # 1. Pindah ke direktori frontend-next
 cd frontend-next
+
+# Catatan: dataset JSON frontend disalin otomatis dari backend-go/data
+# setiap kali npm install / npm run dev / npm run build (scripts/sync-data.mjs).
+# Ubah dataset hanya di backend-go/data.
 
 # 2. Pastikan file konfigurasi .env.local sudah tersedia
 # Isi dari .env.local:
