@@ -280,6 +280,11 @@ func ResetProgressAndAnalytics(c *fiber.Ctx) error {
 			return err
 		}
 
+		// 4. Reset this user's XP and streak
+		if err := tx.Where("user_id = ?", userID).Delete(&models.UserGamification{}).Error; err != nil {
+			return err
+		}
+
 		return nil
 	})
 

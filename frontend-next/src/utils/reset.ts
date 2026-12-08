@@ -45,6 +45,7 @@ export async function performFullReset(): Promise<{ success: boolean; message: s
       'nihongo_sora_xp',
       'nihongo_sora_streak',
       'nihongo_sora_srs_reviews',
+      'nihongo_sora_xp_unsynced',
     ]
 
     keysToRemove.forEach((key) => {
