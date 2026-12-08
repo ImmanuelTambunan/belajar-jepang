@@ -58,6 +58,11 @@ func SetupRoutes(app *fiber.App) {
 	progress.Get("/practice-queue", controllers.GetPracticeQueue)
 	progress.Post("/reset", controllers.ResetProgressAndAnalytics)
 
+	// XP & daily streak
+	gamification := api.Group("/gamification", middleware.RequireAuth)
+	gamification.Get("/", controllers.GetGamification)
+	gamification.Post("/sync", controllers.SyncGamification)
+
 	// Exam endpoints
 	exam := api.Group("/exam", middleware.RequireAuth)
 	exam.Post("/submit", controllers.SubmitExam)

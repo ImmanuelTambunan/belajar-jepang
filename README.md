@@ -322,7 +322,13 @@ Semua endpoint progres, ujian, dan analitik di bawah ini **wajib login**: kirim 
 | `GET` | `/api/progress/practice-queue` | `?script=&row=&mode=unmemorized&limit=15` | Mengambil antrean latihan prioritas adaptif berdasarkan riwayat kesalahan dan review terendah. |
 | `POST` | `/api/progress/reset` | `-` | **Hard Reset**: Mengosongkan riwayat progres dan ujian **milik akun yang login saja** dalam transaksi database atomik. |
 
-### 4. Sesi Ujian & Analisis Performa
+### 4. XP & Daily Streak (wajib login)
+| Metode | Endpoint | Format Payload / Query | Deskripsi & Kegunaan |
+| :---: | :--- | :--- | :--- |
+| `GET` | `/api/gamification` | `-` | Mengambil total XP, streak harian, dan tanggal aktif terakhir milik akun. |
+| `POST` | `/api/gamification/sync` | JSON `{ xp_delta, daily_streak, last_active_date }` | Menambahkan XP yang didapat di perangkat sejak sinkron terakhir (maks. 100.000 per request) dan menggabungkan streak (tanggal aktif terbaru menang; tanggal sama → streak terpanjang). Dipanggil otomatis setelah mendapat XP dan saat login. |
+
+### 5. Sesi Ujian & Analisis Performa
 | Metode | Endpoint | Format Payload / Query | Deskripsi & Kegunaan |
 | :---: | :--- | :--- | :--- |
 | `POST` | `/api/exam/submit` | JSON `{ script_type, total_questions, correct_answers, wrong_character_ids, duration_seconds }` | Menyimpan riwayat sesi ujian dan otomatis menurunkan karakter yang salah ke antrean prioritas latihan SRS. |

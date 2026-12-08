@@ -21,6 +21,7 @@ import {
   saveGamificationToStorage,
   GAMIFICATION_UPDATE_EVENT,
 } from '@/utils/gamification'
+import { addUnsyncedXP, initUnsyncedXP, scheduleGamificationSync } from '@/utils/gamificationSync'
 
 interface GamificationContextValue {
   currentXP: number
@@ -108,6 +109,12 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
 
       setActiveToasts((prev) => [...prev.slice(-4), newToast])
 
+      // Outside the state updater on purpose: React may run updaters twice in development.
+      addUnsyncedXP(amount)
+
+      // Save to the account shortly after (batched); kept locally when logged out or offline
+      scheduleGamificationSync()
+
       // Auto dismiss after 3.8s
       setTimeout(() => {
         dismissToast(toastId)
@@ -124,6 +131,7 @@ export const GamificationProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     setIsClientMounted(true)
+    initUnsyncedXP()
     refreshGamification()
 
     const handleStorage = () => refreshGamification()

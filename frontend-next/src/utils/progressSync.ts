@@ -1,5 +1,6 @@
 import { UserProgress } from '@/types/progress'
 import { authFetch, AuthRequiredError } from '@/utils/authApi'
+import { clearLocalGamification, syncGamification } from '@/utils/gamificationSync'
 
 /**
  * All learning progress lives in one localStorage map keyed by a "local id":
@@ -133,6 +134,9 @@ export async function syncProgressWithAccount(userId: number): Promise<boolean> 
     }
   }
 
+  // XP and streak: upload this browser's (if it is ours) and take the account's total.
+  await syncGamification(mine)
+
   // Keep the previous owner's exam history away from this account too.
   if (!mine) {
     try {
@@ -160,5 +164,6 @@ export function clearLocalAccountProgress(): void {
   } catch {
     // ignore
   }
+  clearLocalGamification()
   window.dispatchEvent(new Event(PROGRESS_UPDATED_EVENT))
 }

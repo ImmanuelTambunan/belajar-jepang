@@ -28,7 +28,7 @@ func newTestApp(t *testing.T) *fiber.App {
 	sqlDB.SetMaxOpenConns(1) // one connection keeps the in-memory DB alive and shared
 	if err := db.AutoMigrate(&models.User{}, &models.Character{}, &models.CharacterReading{},
 		&models.CharacterStroke{}, &models.UserCharacterProgress{}, &models.ExamResult{},
-		&models.Kanji{}, &models.Vocabulary{}, &models.StudyProgress{}); err != nil {
+		&models.Kanji{}, &models.Vocabulary{}, &models.StudyProgress{}, &models.UserGamification{}); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	jlpt := "N5"
